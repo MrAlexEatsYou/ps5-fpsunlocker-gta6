@@ -17,6 +17,9 @@ unsigned long elapsed_ms(void);
 void ps5_log_open(const char *log_dir, const char *log_path);
 void ps5_sys_cleanup(void);
 void notify(const char *fmt, ...);
+/* Enable system 120 Hz + VRR, then ask the HDMI output for 1080p at 119.88 Hz.
+ * A rejected or faulting mode call leaves the current HDMI mode in place. */
+void ps5_force_system_1080p120_vrr(void);
 
 int  lock_instance(const char *proc_name, uint16_t lock_port, int *replaced);
 int  eboot_base(uint32_t pid, uint64_t *base);

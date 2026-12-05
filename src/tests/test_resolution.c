@@ -102,6 +102,25 @@ int main(void) {
         const char *tmp_cfg = "/tmp/vt_test_config.txt";
         vt_config_defaults(&cfg);
         assert(cfg.fps == 60u && cfg.fg == 0u && cfg.web_port == 6160u);
+        cfg.fps = 30u; cfg.res_pct = 50u; cfg.refresh_hz = 60u; cfg.output_res = 0u; cfg.fg = 1u;
+        cfg.motion_blur = 0u;
+        vt_config_force_1080p120(&cfg);
+        assert(cfg.fps == 120u && cfg.res_pct == 100u && cfg.refresh_hz == 120u);
+        assert(cfg.output_res == 1080u && cfg.fg == 0u && cfg.motion_blur == 0u);
+        g_cfg.res_pct = 100u; g_cfg.pro_highres = 0u; g_cfg.output_res = 1080u;
+        compute_resolution();
+        assert(g_res_w == 1920u && g_res_h == 1080u);
+        {
+            uint8_t stub[FLIP_UNLOCK_LEN];
+            uint64_t fn = 0x1122334455667788ull, got = 0;
+            build_flip_unlock(stub, fn);
+            assert(stub[0] == 0x31 && stub[1] == 0xf6);
+            assert(stub[2] == 0xff && stub[3] == 0x25);
+            assert(stub[4] == 0 && stub[5] == 0 && stub[6] == 0 && stub[7] == 0);
+            memcpy(&got, stub + 8, 8);
+            assert(got == fn);
+            assert(FLIP_UNLOCK_RVA >= FORCE120_CAVE_RVA + sizeof(FORCE120_CAVE));
+        }
         assert(vt_config_set_kv(&cfg, "fps", "30") == 0 && cfg.fps == 30u);
         assert(vt_config_set_kv(&cfg, "fps", "999") == 0 && cfg.fps == 120u);
         assert(vt_config_set_kv(&cfg, "refresh_hz", "auto") == 0 && cfg.refresh_hz == 0u);

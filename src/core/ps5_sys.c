@@ -5,6 +5,7 @@
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <setjmp.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -36,6 +37,58 @@ typedef struct notify_request {
 #ifndef HOST_TEST
 int sceKernelSendNotificationRequest(int, notify_request_t *, size_t, int);
 int sceKernelGetAppInfo(pid_t pid, void *info);
+int sceRegMgrGetInt(int key, int *val);
+int sceRegMgrSetInt(int key, int val);
+int sceVideoOutGetCurrentOutputMode_(uint64_t bus, void *mode);
+int sceVideoOutSysConfigureOutputMode(uint64_t bus, const void *mode);
+
+/* Measured on firmware 13.60 via sceVideoOutGetCurrentOutputMode_(0x7000).
+ * refresh 0x03 = 59.94 Hz, 0x0d = 119.88 Hz.
+ * resolution 0x0b = 1080p, 0x0f = 1440p, 0x0c = 2160p. */
+struct vo_output_mode {
+    uint32_t size;
+    uint8_t  encoding;
+    uint8_t  range;
+    uint8_t  colorimetry;
+    uint8_t  depth;
+    uint64_t refresh;
+    uint64_t resolution;
+    uint64_t reserved;
+};
+_Static_assert(sizeof(struct vo_output_mode) == 32, "system output mode is 32 bytes");
+
+#define VO_BUS_MAIN            0x7000ull
+#define VO_RES_1080P           0x0bull
+#define VO_REFRESH_119_88      0x0dull
+#define REG_VIDEOOUT_HFR       0x0A240000
+#define REG_VIDEOOUT_VRR_MODE  0x0A290000
+#define REG_VIDEOOUT_VRR       0x0A720000
+#define REG_VIDEOOUT_VRR_FEAT  0x0A780000
+
+static sigjmp_buf g_sys_jmp;
+static volatile sig_atomic_t g_sys_guard;
+
+static void sys_segv(int sig) {
+    (void)sig;
+    if (g_sys_guard)
+        siglongjmp(g_sys_jmp, 1);
+}
+
+static void reg_force_on(int key, const char *name) {
+    int cur = 0, rc;
+    rc = sceRegMgrGetInt(key, &cur);
+    if (rc != 0) {
+        logmsg("WARN", "system: could not read %s (0x%x): 0x%x", name, key, rc);
+        return;
+    }
+    if (cur == 1) {
+        logmsg("INFO", "system: %s already enabled", name);
+        return;
+    }
+    rc = sceRegMgrSetInt(key, 1);
+    logmsg(rc == 0 ? "OK" : "WARN", "system: %s %d -> 1%s",
+           name, cur, rc == 0 ? "" : " (write failed)");
+}
 #endif
 
 static FILE *g_log;
@@ -97,6 +150,84 @@ static void send_notification(const char *prefix, const char *fmt, va_list ap) {
     logmsg("NOTE", "%s", req.message);
 #ifndef HOST_TEST
     sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);
+#endif
+}
+
+void ps5_force_system_1080p120_vrr(void) {
+#ifndef HOST_TEST
+    struct vo_output_mode cur, prev, want;
+    struct sigaction sa, old_sa;
+    int rc, faulted = 0;
+    typedef int (*sys_mode1_t)(const void *);
+
+    reg_force_on(REG_VIDEOOUT_HFR, "120 Hz output");
+    reg_force_on(REG_VIDEOOUT_VRR, "VRR");
+    reg_force_on(REG_VIDEOOUT_VRR_FEAT, "VRR feature");
+    /* 0 is the off / supported-games-only value these integer settings use.
+     * 1 matches Automatic, including titles that do not declare VRR themselves. */
+    reg_force_on(REG_VIDEOOUT_VRR_MODE, "VRR for unsupported games");
+
+    memset(&cur, 0, sizeof(cur));
+    rc = sceVideoOutGetCurrentOutputMode_(VO_BUS_MAIN, &cur);
+    if (rc != 0 || cur.size != 0x20u) {
+        logmsg("WARN", "system: HDMI mode not readable (rc=0x%x size=0x%x); resolution left as-is",
+               rc, cur.size);
+        return;
+    }
+    logmsg("INFO", "system: HDMI resolution=0x%llx refresh=0x%llx",
+           (unsigned long long)cur.resolution, (unsigned long long)cur.refresh);
+    prev = cur;
+    if (cur.resolution == VO_RES_1080P && cur.refresh == VO_REFRESH_119_88) {
+        logmsg("OK", "system: HDMI already 1080p at 119.88 Hz");
+        return;
+    }
+
+    memset(&want, 0xff, sizeof(want));
+    want.size = 0x20u;
+    want.refresh = VO_REFRESH_119_88;
+    want.resolution = VO_RES_1080P;
+
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = sys_segv;
+    sigemptyset(&sa.sa_mask);
+    sigaction(SIGSEGV, &sa, &old_sa);
+    g_sys_guard = 1;
+    if (sigsetjmp(g_sys_jmp, 1) == 0) {
+        rc = sceVideoOutSysConfigureOutputMode(VO_BUS_MAIN, &want);
+    } else {
+        faulted = 1;
+        rc = -1;
+        logmsg("WARN", "system: 1080p mode call faulted; trying the single-argument form");
+        if (sigsetjmp(g_sys_jmp, 1) == 0) {
+            rc = ((sys_mode1_t)(void *)sceVideoOutSysConfigureOutputMode)(&want);
+            faulted = 0;
+        } else {
+            logmsg("WARN", "system: 1080p mode call faulted; HDMI resolution left as-is");
+        }
+    }
+    g_sys_guard = 0;
+
+    if (!faulted && rc != 0)
+        logmsg("WARN", "system: ConfigureOutputMode returned 0x%x", rc);
+
+    memset(&cur, 0, sizeof(cur));
+    if (sceVideoOutGetCurrentOutputMode_(VO_BUS_MAIN, &cur) == 0 && cur.size == 0x20u) {
+        int ok = (cur.resolution == VO_RES_1080P && cur.refresh == VO_REFRESH_119_88);
+        logmsg(ok ? "OK" : "WARN", "system: HDMI now resolution=0x%llx refresh=0x%llx",
+               (unsigned long long)cur.resolution, (unsigned long long)cur.refresh);
+        if (!ok && !faulted) {
+            logmsg("WARN", "system: 1080p/120 Hz was not accepted; restoring the previous HDMI mode");
+            g_sys_guard = 1;
+            if (sigsetjmp(g_sys_jmp, 1) == 0)
+                sceVideoOutSysConfigureOutputMode(VO_BUS_MAIN, &prev);
+            else
+                logmsg("WARN", "system: restore of the previous HDMI mode faulted");
+            g_sys_guard = 0;
+        }
+    }
+    sigaction(SIGSEGV, &old_sa, NULL);
+#else
+    /* Host unit tests do not touch a console. */
 #endif
 }
 

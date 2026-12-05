@@ -2,15 +2,23 @@
 
 On first run, ViceTuner creates `/data/vicetuner/config.txt` with default settings *(existing `/data/gtavi-unlockfps/fps.txt` configs and legacy `fg_probe=` keys are migrated automatically)*. You can edit settings live via the **Web UI (`http://<PS5-IP>:6160`)** or over FTP without rebuilding; out-of-range values are clamped to safe defaults.
 
+This build forces the display mode on every launch, including over a saved config:
+
+* **Game and UI** present at **1920×1080** (`output_res=1080`, `res_pct=100`).
+* **Frame cap is 120** (`fps=120`). Frame Generation stays **off** (`fg=0`).
+* **System HDMI** is requested at **1080p, up to 120 Hz, with VRR**. 120 Hz output and VRR are turned on in the system settings. If the display rejects 1080p120, the game stays at 60 Hz instead of dropping the signal.
+
+Load the payload **before** you start GTA VI so the output mode is in place when the game opens video out.
+
 > **Not sure what to pick?** Use the **one-click presets** in the Web UI (**Performance** tab) or see **[SETTINGS.md](SETTINGS.md)** for ready-to-use **PS5 Fat/Slim** & **PS5 Pro** presets.
 
 ## Default `config.txt`
 
 ```ini
-fps=60
-res_pct=50
-refresh_hz=auto
-output_res=0
+fps=120
+res_pct=100
+refresh_hz=120
+output_res=1080
 motion_blur=1
 pro_highres=0
 pro_rt_half=0

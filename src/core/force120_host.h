@@ -6,5 +6,8 @@
 
 int      install_force120hz(uint32_t pid, uint64_t base, int *frozen, int *already);
 uint32_t wait_force120hz_result(uint32_t pid, uint64_t base);
+/* Force sceVideoOutSetFlipRate(..., 0) so presentation is unlocked up to the
+ * refresh (VRR) instead of a fixed divider. Idempotent. */
+int      install_flip_rate_unlock(uint32_t pid, uint64_t base, int *already);
 
 #endif /* FORCE120_HOST_H */

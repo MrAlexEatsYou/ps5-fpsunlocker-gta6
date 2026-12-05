@@ -239,6 +239,16 @@ static const uint32_t POOL_RVAS[10] = {
 #define FORCE120_WAIT_TRIES 300u       /* 300 * 50 ms = 15 s wait for sceVideoOutOpen */
 #define FORCE120_WAIT_USEC  50000u
 
+/* SetFlipRate unlock for VRR. 16 bytes in the .text tail, after the 111-byte
+ * 120 Hz cave (ends at 0x8f6a96f) and clear of the camera caves below 0x8f6a900.
+ *   xor esi, esi                  ; rate argument = 0 (present every vblank)
+ *   jmp qword ptr [rip + 0]
+ *   .quad sceVideoOutSetFlipRate
+ * Rate 0 lets the 120 FPS cap be a ceiling: the display refresh follows the
+ * frame, up to 120 Hz, instead of a fixed 120/N divider. */
+#define FLIP_UNLOCK_RVA     0x8f6aa00u
+#define FLIP_UNLOCK_LEN     16u
+
 struct force120_syms {
     uint64_t fn_open;         /* +0x00: sceVideoOutOpen             */
     uint64_t fn_is_supported; /* +0x08: sceVideoOutIsOutputSupported */
@@ -545,6 +555,15 @@ static const uint8_t __attribute__((unused)) MOTION_BLUR2_CTX[64] = {
     0x8e,0x1a,0x02,0x00,0x00,0x48,0x8d,0x15,0x5e,0xcd,0x8f,0x04,0x45,0x31,0xff,0x48
 };
 
+
+static inline void build_flip_unlock(uint8_t out[FLIP_UNLOCK_LEN], uint64_t fn_set_flip_rate) {
+    memset(out, 0, FLIP_UNLOCK_LEN);
+    out[0] = 0x31; /* xor esi, esi */
+    out[1] = 0xf6;
+    out[2] = 0xff; /* jmp qword ptr [rip + 0] */
+    out[3] = 0x25;
+    memcpy(out + 8, &fn_set_flip_rate, 8);
+}
 
 static inline void build_force120_cave(uint8_t out[sizeof(FORCE120_CAVE)], uint32_t cave_rva) {
     memcpy(out, FORCE120_CAVE, sizeof(FORCE120_CAVE));

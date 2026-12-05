@@ -32,6 +32,21 @@ void vt_config_defaults(struct vt_config *cfg) {
     cfg->drs             = 0u;
 }
 
+void vt_config_force_1080p120(struct vt_config *cfg) {
+    if (!cfg)
+        return;
+    /* 1920x1080 swapchain: the world and the HUD are both presented here.
+     * res_pct 100 keeps the 3D image at that same 1080p instead of a lower
+     * internal scale inside the 1080p buffer. 120 is the frame cap; VRR
+     * presents each finished frame up to that cap. Frame generation stays off. */
+    cfg->fps        = 120u;
+    cfg->res_pct    = 100u;
+    cfg->refresh_hz = 120u;
+    cfg->output_res = 1080u;
+    cfg->fg         = 0u;
+    vt_config_clamp(cfg);
+}
+
 void vt_config_clamp(struct vt_config *cfg) {
     if (cfg->fps < 30u) cfg->fps = 30u;
     if (cfg->fps > 120u) cfg->fps = 120u;

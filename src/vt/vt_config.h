@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define VT_VERSION      "2.0.0"
+#define VT_VERSION      "2.1.0"
 #define VT_DATA_DIR     "/data/vicetuner"
 #define VT_CONFIG_PATH  "/data/vicetuner/config.txt"
 #define VT_LEGACY_PATH  "/data/gtavi-unlockfps/fps.txt"
@@ -41,6 +41,9 @@ struct vt_config {
 
 void vt_config_defaults(struct vt_config *cfg);
 void vt_config_clamp(struct vt_config *cfg);
+/* Game + UI present at 1920x1080, simulation cap 120, HDMI 120 Hz, no frame gen.
+ * Called after every load and save so config.txt and the Web UI cannot leave it. */
+void vt_config_force_1080p120(struct vt_config *cfg);
 int  vt_config_load(struct vt_config *cfg, const char *path);
 int  vt_config_save(const struct vt_config *cfg, const char *path);
 int  vt_config_set_kv(struct vt_config *cfg, const char *key, const char *val);

@@ -152,6 +152,7 @@ static void push_drs_scale_to_game(struct vt_state *st, uint32_t pct) {
 }
 
 static void on_config_save_cb(struct vt_state *st) {
+    vt_config_force_1080p120(&st->cfg);
     vt_config_save(&st->cfg, VT_CONFIG_PATH);
     push_fg_ctrl_to_game(st);
     if (st->cfg.drs == 0u && st->drs_max_pct > 0u && st->drs_pct != st->drs_max_pct) {
@@ -181,6 +182,8 @@ int vt_bridge_init(const struct vt_bridge_io *io, struct vt_config *out_cfg,
         }
         vt_config_save(&g_st.cfg, VT_CONFIG_PATH);
     }
+    vt_config_force_1080p120(&g_st.cfg);
+    vt_config_save(&g_st.cfg, VT_CONFIG_PATH);
     vt_sliders_from_preset(&g_st.sliders, g_st.cfg.preset);
     vt_build_shm(&g_st.shm, g_st.cfg.preset, &g_st.sliders, g_st.auto_lod);
     vt_camera_defaults(&g_st.cam);
@@ -346,6 +349,7 @@ void vt_bridge_shutdown(void) {
 
 void vt_bridge_reload_config(void) {
     vt_config_load(&g_st.cfg, VT_CONFIG_PATH);
+    vt_config_force_1080p120(&g_st.cfg);
 }
 
 const struct vt_config *vt_bridge_config(void) {
