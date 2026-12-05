@@ -50,7 +50,7 @@
 #include <ps5/kernel.h>
 #endif
 
-#define TOOL_VERSION "2.1.0"
+#define TOOL_VERSION "2.1.1"
 
 /* Process name shown by payload managers (PLDMGR lists names ending in .elf;
  * kernel keeps at most 19 chars). */
@@ -808,11 +808,16 @@ static uint64_t g_active_base = 0;
 #ifndef HOST_TEST
 static void sync_from_vt_config(const struct vt_config *c) {
     g_cfg = *c;
-    vt_config_force_1080p120(&g_cfg);
+    if (g_cfg.force_1080p120)
+        vt_config_force_1080p120(&g_cfg);
 }
 
 static void on_vt_cfg_change(const struct vt_config *c, int live_only) {
     sync_from_vt_config(c);
+#ifndef HOST_TEST
+    if (g_cfg.force_1080p120)
+        ps5_force_system_1080p120_vrr();
+#endif
     if (live_only && g_active_pid && g_active_base) {
         update_live_globals(g_active_pid, g_active_base);
         trigger_fliprate_recalc(g_active_pid, g_active_base);
@@ -1001,7 +1006,8 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
         /* Rate 0 presents every vblank. The 120 FPS cap is the ceiling, and
          * VRR can follow the frame down from 120 Hz. Installed before the
          * process is resumed, so the game's first SetFlipRate is already hooked. */
-        install_flip_rate_unlock(pid, base, &flip_alr);
+        if (g_cfg.force_1080p120)
+            install_flip_rate_unlock(pid, base, &flip_alr);
     }
 
     if (g_cfg.fg)
@@ -1123,7 +1129,8 @@ int main(void) {
 #ifndef HOST_TEST
     logmsg("INFO", "console firmware %x.%02x", kernel_get_fw_version() >> 24,
            (kernel_get_fw_version() >> 16) & 0xff);
-    ps5_force_system_1080p120_vrr();
+    if (g_cfg.force_1080p120)
+        ps5_force_system_1080p120_vrr();
 #endif
 
     build_patches(&patches);

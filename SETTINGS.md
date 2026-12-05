@@ -1,8 +1,8 @@
 # Recommended Settings (`config.txt` / Web UI)
 
-This build forces **1080p for the game and its UI**, a **120 FPS cap**, **system output at 1080p up to 120 Hz with VRR**, and **Frame Generation off**. Saving a preset still applies its quality options (shadows, LOD, render tweaks). `fps`, `res_pct`, `refresh_hz`, `output_res`, and `fg` are written back to the forced mode.
+**1080p / 120 FPS / VRR mode** is optional. Enable **`force_1080p120=1`** (Web UI toggle or config line) for **1080p game+UI**, a **120 FPS cap**, **HDMI 1080p up to 120 Hz with VRR**, and **no Frame Generation**. Other presets turn the toggle off and use normal ViceTuner unlock/FrameGen behavior.
 
-The presets below remain available as **one-click buttons** in the **ViceTuner Web UI** (`http://<PS5-IP>:6160` → **Performance** tab), or you can copy any preset into `/data/vicetuner/config.txt` over FTP *(legacy `/data/gtavi-unlockfps/fps.txt` configs are migrated automatically on first run; see **[SETUP.md](SETUP.md)** for the full option list)*. ViceTuner stays resident in the background, so changes take effect automatically the next time you restart GTAVI without resending the payload.
+The presets below are **one-click buttons** in the **ViceTuner Web UI** (`http://<PS5-IP>:6160` → **Performance** tab), or you can copy values into `/data/vicetuner/config.txt` over FTP *(legacy `/data/gtavi-unlockfps/fps.txt` configs are migrated automatically on first run; see **[SETUP.md](SETUP.md)** for the full option list)*. ViceTuner stays resident in the background; boot settings apply on the next GTA VI launch after **Save Settings**.
 
 > **Memory limit for high `res_pct`:** With default settings, going above **`67%`** on base PS5 Fat/Slim or **`66%`** on PS5 Pro will crash the game on startup due to its built-in memory limit (even with `output_res=1440` or `1080`). To go higher (e.g. `70`–`100`), enable **`pro_highres=1`** (PS5 Pro, 4K output — see preset 4) or **`base_highres=1`** *(experimental, base PS5)* and load the payload **before** starting the game.
 

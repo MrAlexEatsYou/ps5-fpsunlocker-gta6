@@ -2,23 +2,24 @@
 
 On first run, ViceTuner creates `/data/vicetuner/config.txt` with default settings *(existing `/data/gtavi-unlockfps/fps.txt` configs and legacy `fg_probe=` keys are migrated automatically)*. You can edit settings live via the **Web UI (`http://<PS5-IP>:6160`)** or over FTP without rebuilding; out-of-range values are clamped to safe defaults.
 
-This build forces the display mode on every launch, including over a saved config:
+Optional **1080p / 120 FPS / VRR mode** (`force_1080p120=1` in `config.txt`, or the toggle in the Web UI **Display, Memory & Quality** section). When enabled:
 
 * **Game and UI** present at **1920×1080** (`output_res=1080`, `res_pct=100`).
 * **Frame cap is 120** (`fps=120`). Frame Generation stays **off** (`fg=0`).
-* **System HDMI** is requested at **1080p, up to 120 Hz, with VRR**. 120 Hz output and VRR are turned on in the system settings. If the display rejects 1080p120, the game stays at 60 Hz instead of dropping the signal.
+* **System HDMI** is requested at **1080p, up to 120 Hz, with VRR**. If the display rejects 1080p120, the game falls back to 60 Hz instead of dropping the signal.
 
-Load the payload **before** you start GTA VI so the output mode is in place when the game opens video out.
+Turn the toggle **off** to use stock ViceTuner behavior (presets, FrameGen, 4K output, and so on). Load the payload **before** GTA VI when using the 1080p mode so HDMI is configured before the game opens video out. After you change the toggle, **Save Settings** and restart the payload and/or the game as needed.
 
 > **Not sure what to pick?** Use the **one-click presets** in the Web UI (**Performance** tab) or see **[SETTINGS.md](SETTINGS.md)** for ready-to-use **PS5 Fat/Slim** & **PS5 Pro** presets.
 
 ## Default `config.txt`
 
 ```ini
-fps=120
-res_pct=100
-refresh_hz=120
-output_res=1080
+force_1080p120=0
+fps=60
+res_pct=50
+refresh_hz=auto
+output_res=0
 motion_blur=1
 pro_highres=0
 pro_rt_half=0
@@ -42,7 +43,8 @@ drs=0
 
 | Option | Values | Default | What it does |
 | --- | --- | --- | --- |
-| **`fps`** | `30` / `40` / `60` | `60` | Target framerate cap (`[LIVE]` in Web UI). On a **60 Hz** TV: `30` locks to 30 FPS (or `30 -> 60` with `fg=1`), `60` unlocks up to 60 FPS. On a **120 Hz** TV (`refresh_hz=auto`/`120`), `40` locks to an even 40.00 FPS (`120 / 3`). |
+| **`force_1080p120`** | `0` / `1` | `0` | **1080p / 120 FPS / VRR bundle.** When `1`, ViceTuner sets `fps=120`, `res_pct=100`, `refresh_hz=120`, `output_res=1080`, `fg=0`, applies system HDMI 1080p120 + VRR when the payload starts, and unlocks flip rate for VRR up to 120 Hz. |
+| **`fps`** | `30` / `40` / `60` / `120` | `60` | Target framerate cap (`[LIVE]` in Web UI). On a **60 Hz** TV: `30` locks to 30 FPS (or `30 -> 60` with `fg=1`), `60` unlocks up to 60 FPS. On a **120 Hz** TV (`refresh_hz=auto`/`120`), `40` locks to an even 40.00 FPS (`120 / 3`). Locked while `force_1080p120=1`. |
 | **`res_pct`** | `0`, or `25`–`100` | `50` | Internal rendering resolution (% of output). `50` = 1080p at 4K output (default), `0` = game stock. |
 | **`refresh_hz`** | `auto` / `60` / `120` | `auto` | Built-in HDMI 120 Hz negotiation (no `ps-patch-system` needed). **`auto`** and **`120`** enable 120 Hz when supported and fall back to 60 Hz on 60 Hz TVs (load payload **before** launching GTAVI); **`60`** keeps stock 60 Hz. |
 | **`output_res`** | `0` / `1440` / `1080` | `0` | *(Experimental)* Changes output resolution (`0` = 4K, `1440` = 1440p, `1080` = 1080p) instead of upscaling to 4K. |

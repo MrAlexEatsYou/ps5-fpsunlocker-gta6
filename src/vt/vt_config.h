@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define VT_VERSION      "2.1.0"
+#define VT_VERSION      "2.1.1"
 #define VT_DATA_DIR     "/data/vicetuner"
 #define VT_CONFIG_PATH  "/data/vicetuner/config.txt"
 #define VT_LEGACY_PATH  "/data/gtavi-unlockfps/fps.txt"
@@ -37,12 +37,14 @@ struct vt_config {
     uint32_t preset;          /* 0..15 (default 0 = Stock) */
     uint32_t auto_fps;        /* 0 = off, 40 or 60 = dynamic LOD target */
     uint32_t drs;             /* 0 = off, 30/40/60 = Dynamic Resolution target */
+
+    /* When set: 1080p game+UI, 120 FPS cap, HDMI 1080p120 + VRR, no FrameGen */
+    uint32_t force_1080p120;
 };
 
 void vt_config_defaults(struct vt_config *cfg);
 void vt_config_clamp(struct vt_config *cfg);
-/* Game + UI present at 1920x1080, simulation cap 120, HDMI 120 Hz, no frame gen.
- * Called after every load and save so config.txt and the Web UI cannot leave it. */
+/* Applies the 1080p / 120 FPS / VRR bundle (fps, res_pct, refresh, output, fg). */
 void vt_config_force_1080p120(struct vt_config *cfg);
 int  vt_config_load(struct vt_config *cfg, const char *path);
 int  vt_config_save(const struct vt_config *cfg, const char *path);
