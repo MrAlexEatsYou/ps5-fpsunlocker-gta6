@@ -17,9 +17,6 @@ unsigned long elapsed_ms(void);
 void ps5_log_open(const char *log_dir, const char *log_path);
 void ps5_sys_cleanup(void);
 void notify(const char *fmt, ...);
-/* Ask HDMI for 1080p at 119.88 Hz, keeping the current color and option fields.
- * Does not write the Screen and Video registry toggles. A rejected mode is restored. */
-void ps5_force_system_1080p120_vrr(void);
 
 int  lock_instance(const char *proc_name, uint16_t lock_port, int *replaced);
 int  eboot_base(uint32_t pid, uint64_t *base);

@@ -226,8 +226,8 @@ static const uint32_t POOL_RVAS[10] = {
  *   - 111-byte wrapper cave in .text tail padding (0x8f69500)
  *   - 4-byte status in .bss (0xdc86600): 0 = pending, 1 = 120 Hz active, 2 = 60 Hz fallback */
 #define FORCE120_CAVE_RVA   0x8f6a900u /* preferred .text tail cave (clear of CheatRunner + VT caves) */
-#define FORCE120_CAVE_START 0x8f6a900u /* only slot that fits before FLIP_UNLOCK    */
-#define FORCE120_CAVE_END   0x8f6a970u /* exclusive: must not overlap flip stub    */
+#define FORCE120_CAVE_START 0x8f6a900u /* fallback scan range inside .text tail     */
+#define FORCE120_CAVE_END   0x8f6ab00u
 #define FORCE120_SYM_RVA    0xa3eda00u
 #define FORCE120_STATUS_RVA 0xdc86600u
 #define FORCE120_GOT_RVA    0xa3eaa00u /* known sceVideoOutOpen GOT slot (01.002.001) */
@@ -238,17 +238,6 @@ static const uint32_t POOL_RVAS[10] = {
 #define FORCE120_GOT_GRACE  60u        /* 300 ms grace if known GOT slot stays 0 */
 #define FORCE120_WAIT_TRIES 300u       /* 300 * 50 ms = 15 s wait for sceVideoOutOpen */
 #define FORCE120_WAIT_USEC  50000u
-
-/* SetFlipRate unlock for VRR. 16 bytes in the .text tail, after the 111-byte
- * 120 Hz cave (ends at 0x8f6a96f). PS5 .text is execute-only: the function
- * pointer lives in RELRO (FLIP_FN_RVA), never inside this stub.
- *   xor esi, esi
- *   lea r11, [rip + disp]         ; &sceVideoOutSetFlipRate in RELRO
- *   jmp qword ptr [r11]
- * Rate 0 lets the 120 FPS cap be a ceiling when HDMI is actually 120 Hz. */
-#define FLIP_UNLOCK_RVA     0x8f6a970u
-#define FLIP_UNLOCK_LEN     16u
-#define FLIP_FN_RVA         0xa3eda18u /* 8 bytes between force120 syms and DRS */
 
 struct force120_syms {
     uint64_t fn_open;         /* +0x00: sceVideoOutOpen             */
@@ -556,21 +545,6 @@ static const uint8_t __attribute__((unused)) MOTION_BLUR2_CTX[64] = {
     0x8e,0x1a,0x02,0x00,0x00,0x48,0x8d,0x15,0x5e,0xcd,0x8f,0x04,0x45,0x31,0xff,0x48
 };
 
-
-static inline void build_flip_unlock(uint8_t out[FLIP_UNLOCK_LEN], uint32_t cave_rva) {
-    /* lea ends at cave+9; disp targets FLIP_FN_RVA. No data embedded in .text. */
-    int32_t disp = (int32_t)FLIP_FN_RVA - (int32_t)(cave_rva + 9u);
-    memset(out, 0x90, FLIP_UNLOCK_LEN);
-    out[0] = 0x31; /* xor esi, esi */
-    out[1] = 0xf6;
-    out[2] = 0x4c; /* lea r11, [rip + disp32] */
-    out[3] = 0x8d;
-    out[4] = 0x1d;
-    put32le(out + 5, (uint32_t)disp);
-    out[9]  = 0x41; /* jmp qword ptr [r11] */
-    out[10] = 0xff;
-    out[11] = 0x23;
-}
 
 static inline void build_force120_cave(uint8_t out[sizeof(FORCE120_CAVE)], uint32_t cave_rva) {
     memcpy(out, FORCE120_CAVE, sizeof(FORCE120_CAVE));

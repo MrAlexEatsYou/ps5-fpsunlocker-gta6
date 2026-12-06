@@ -4,8 +4,8 @@ On first run, ViceTuner creates `/data/vicetuner/config.txt` with default settin
 
 Optional **1080p / 120 FPS / VRR mode** (`force_1080p120=1` in `config.txt`, or the toggle in the Web UI **Display, Memory & Quality** section). When enabled:
 
-* **Game and UI** present at **1920×1080** (`output_res=1080`, `res_pct=100`).
-* **Frame cap is 120** (`fps=120`). Frame Generation stays **off** (`fg=0`).
+* **Swapchain** is **1920×1080** (`output_res=1080`) at the stock-safe **50%** scale (`res_pct=50`). `res_pct=100` on that swapchain is past the game's memory limit and faults on startup.
+* **Frame cap is 120** (`fps=120`). Frame Generation stays **off** (`fg=0`). Refresh stays on **auto**, the stock 120 Hz path.
 * **Console resolution stays where you set it.** ViceTuner does not switch HDMI. For a 1080p signal, set **Settings → Screen and Video → Resolution** to **1080p** before you load the payload. Leave **120 Hz Output** and **VRR** on. The game still presents a 1920×1080 image if the console stays at 4K; the console upscales it.
 
 Turn the toggle **off** to use stock ViceTuner behavior (presets, FrameGen, 4K output, and so on). Load the payload **before** GTA VI when using the 1080p mode so HDMI is configured before the game opens video out. After you change the toggle, **Save Settings** and restart the payload and/or the game as needed.

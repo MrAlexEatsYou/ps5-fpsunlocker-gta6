@@ -50,7 +50,7 @@
 #include <ps5/kernel.h>
 #endif
 
-#define TOOL_VERSION "2.1.5"
+#define TOOL_VERSION "2.1.6"
 
 /* Process name shown by payload managers (PLDMGR lists names ending in .elf;
  * kernel keeps at most 19 chars). */
@@ -262,18 +262,6 @@ static void trigger_fliprate_recalc(uint32_t pid, uint64_t base) {
 #ifdef HOST_TEST
 int install_force120hz(uint32_t pid, uint64_t base, int *frozen, int *already) {
     (void)pid; (void)base; (void)frozen; (void)already; (void)FORCE120_CAVE; return 0;
-}
-int stage_flip_rate_unlock(uint32_t pid, uint64_t base) {
-    (void)pid; (void)base; return 0;
-}
-int arm_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
-    (void)pid; (void)base; (void)already; return 0;
-}
-int install_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
-    (void)pid; (void)base; (void)already; return 0;
-}
-int remove_flip_rate_unlock(uint32_t pid, uint64_t base) {
-    (void)pid; (void)base; return 0;
 }
 uint32_t wait_force120hz_result(uint32_t pid, uint64_t base) {
     (void)pid; (void)base; return 0;
@@ -819,6 +807,11 @@ static void sync_from_vt_config(const struct vt_config *c) {
     g_cfg = *c;
     if (g_cfg.force_1080p120)
         vt_config_force_1080p120(&g_cfg);
+    if (g_cfg.fg == 1u && g_cfg.refresh_hz == REFRESH_HZ_60 && g_cfg.fps > 30u) {
+        logmsg("INFO", "fg=1 on 60 Hz display: clamping base fps %u -> 30 for 30->60 FrameGen",
+               g_cfg.fps);
+        g_cfg.fps = 30u;
+    }
 }
 
 static void on_vt_cfg_change(const struct vt_config *c, int live_only) {

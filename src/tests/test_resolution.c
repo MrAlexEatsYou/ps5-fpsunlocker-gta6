@@ -106,27 +106,14 @@ int main(void) {
         cfg.motion_blur = 0u;
         cfg.force_1080p120 = 0u;
         vt_config_force_1080p120(&cfg);
-        assert(cfg.fps == 120u && cfg.res_pct == 100u && cfg.refresh_hz == 120u);
-        assert(cfg.output_res == 1080u && cfg.fg == 0u);
+        assert(cfg.fps == 120u && cfg.res_pct == 50u && cfg.refresh_hz == 0u);
+        assert(cfg.output_res == 1080u && cfg.fg == 0u && cfg.motion_blur == 0u);
         cfg.fps = 40u; cfg.force_1080p120 = 1u;
         if (cfg.force_1080p120) vt_config_force_1080p120(&cfg);
         assert(cfg.fps == 120u && cfg.force_1080p120 == 1u);
         g_cfg.res_pct = 100u; g_cfg.pro_highres = 0u; g_cfg.output_res = 1080u;
         compute_resolution();
         assert(g_res_w == 1920u && g_res_h == 1080u);
-        {
-            uint8_t stub[FLIP_UNLOCK_LEN];
-            int32_t disp = 0;
-            build_flip_unlock(stub, FLIP_UNLOCK_RVA);
-            assert(stub[0] == 0x31 && stub[1] == 0xf6);
-            assert(stub[2] == 0x4c && stub[3] == 0x8d && stub[4] == 0x1d);
-            memcpy(&disp, stub + 5, 4);
-            assert((uint32_t)(FLIP_UNLOCK_RVA + 9u + (uint32_t)disp) == FLIP_FN_RVA);
-            assert(stub[9] == 0x41 && stub[10] == 0xff && stub[11] == 0x23);
-            assert(FLIP_UNLOCK_RVA == FORCE120_CAVE_RVA + sizeof(FORCE120_CAVE) + 1u);
-            assert(FORCE120_CAVE_END == FLIP_UNLOCK_RVA);
-            assert(FLIP_FN_RVA == FORCE120_SYM_RVA + 24u);
-        }
         assert(vt_config_set_kv(&cfg, "fps", "30") == 0 && cfg.fps == 30u);
         assert(vt_config_set_kv(&cfg, "fps", "999") == 0 && cfg.fps == 120u);
         assert(vt_config_set_kv(&cfg, "refresh_hz", "auto") == 0 && cfg.refresh_hz == 0u);

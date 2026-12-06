@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define VT_VERSION      "2.1.5"
+#define VT_VERSION      "2.1.6"
 #define VT_DATA_DIR     "/data/vicetuner"
 #define VT_CONFIG_PATH  "/data/vicetuner/config.txt"
 #define VT_LEGACY_PATH  "/data/gtavi-unlockfps/fps.txt"
@@ -38,7 +38,8 @@ struct vt_config {
     uint32_t auto_fps;        /* 0 = off, 40 or 60 = dynamic LOD target */
     uint32_t drs;             /* 0 = off, 30/40/60 = Dynamic Resolution target */
 
-    /* When set: 1080p game+UI, 120 FPS cap, HDMI 1080p120 + VRR, no FrameGen */
+    /* When set: 1080p swapchain, native scale, 120 FPS cap, FrameGen off.
+     * Uses the stock patch sites only. System resolution and VRR are not written. */
     uint32_t force_1080p120;
 };
 
