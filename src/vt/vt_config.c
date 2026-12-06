@@ -36,12 +36,12 @@ void vt_config_defaults(struct vt_config *cfg) {
 void vt_config_force_1080p120(struct vt_config *cfg) {
     if (!cfg)
         return;
-    /* 100% of a 1080p swapchain is over the game's memory limit and faults
-     * on startup. 50% is the stock-safe scale (960x540 inside the 1080p buffer). */
+    /* Leave the swapchain at the console resolution. Forcing 1920x1080
+     * while the backbuffer stays 4K draws only the top-left of the frame. */
     cfg->fps        = 120u;
     cfg->res_pct    = 50u;
     cfg->refresh_hz = 0u;
-    cfg->output_res = 1080u;
+    cfg->output_res = 0u;
     cfg->fg         = 0u;
     vt_config_clamp(cfg);
 }

@@ -107,7 +107,7 @@ int main(void) {
         cfg.force_1080p120 = 0u;
         vt_config_force_1080p120(&cfg);
         assert(cfg.fps == 120u && cfg.res_pct == 50u && cfg.refresh_hz == 0u);
-        assert(cfg.output_res == 1080u && cfg.fg == 0u && cfg.motion_blur == 0u);
+        assert(cfg.output_res == 0u && cfg.fg == 0u && cfg.motion_blur == 0u);
         cfg.fps = 40u; cfg.force_1080p120 = 1u;
         if (cfg.force_1080p120) vt_config_force_1080p120(&cfg);
         assert(cfg.fps == 120u && cfg.force_1080p120 == 1u);

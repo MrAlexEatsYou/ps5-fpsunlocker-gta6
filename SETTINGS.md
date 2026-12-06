@@ -1,6 +1,6 @@
 # Recommended Settings (`config.txt` / Web UI)
 
-**1080p / 120 FPS mode** is optional. **`force_1080p120=1`** sets `output_res=1080`, `res_pct=50`, `fps=120`, `refresh_hz=auto`, and `fg=0` through the stock patch sites. It does not change system resolution, 120 Hz Output, or VRR. `res_pct=100` with a 1080p swapchain is over the startup memory limit. Other presets turn the toggle off.
+**120 FPS mode** is optional. **`force_1080p120=1`** sets `fps=120`, `res_pct=50`, `refresh_hz=auto`, `output_res=0`, and `fg=0`. It does not resize the swapchain, so the picture fills the screen. Set the console **Resolution** to **1080p** yourself for a 1080p signal. Other presets turn the toggle off.
 
 The presets below are **one-click buttons** in the **ViceTuner Web UI** (`http://<PS5-IP>:6160` → **Performance** tab), or you can copy values into `/data/vicetuner/config.txt` over FTP *(legacy `/data/gtavi-unlockfps/fps.txt` configs are migrated automatically on first run; see **[SETUP.md](SETUP.md)** for the full option list)*. ViceTuner stays resident in the background; boot settings apply on the next GTA VI launch after **Save Settings**.
 
