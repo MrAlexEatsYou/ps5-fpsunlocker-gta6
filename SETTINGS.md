@@ -1,6 +1,8 @@
 # Recommended Settings (`config.txt` / Web UI)
 
-All presets below are available as **one-click buttons** in the **ViceTuner Web UI** (`http://<PS5-IP>:6160` → **Performance** tab), or you can copy any preset into `/data/vicetuner/config.txt` over FTP *(legacy `/data/gtavi-unlockfps/fps.txt` configs are migrated automatically on first run; see **[SETUP.md](SETUP.md)** for the full option list)*. ViceTuner stays resident in the background, so changes take effect automatically the next time you restart GTAVI without resending the payload.
+**120 FPS mode** is optional. **`force_1080p120=1`** sets `fps=120`, `res_pct=50`, `refresh_hz=auto`, `output_res=0`, and `fg=0`. It does not resize the swapchain, so the picture fills the screen. Set the console **Resolution** to **1080p** yourself for a 1080p signal. Other presets turn the toggle off.
+
+The presets below are **one-click buttons** in the **ViceTuner Web UI** (`http://<PS5-IP>:6160` → **Performance** tab), or you can copy values into `/data/vicetuner/config.txt` over FTP *(legacy `/data/gtavi-unlockfps/fps.txt` configs are migrated automatically on first run; see **[SETUP.md](SETUP.md)** for the full option list)*. ViceTuner stays resident in the background; boot settings apply on the next GTA VI launch after **Save Settings**.
 
 > **Memory limit for high `res_pct`:** With default settings, going above **`67%`** on base PS5 Fat/Slim or **`66%`** on PS5 Pro will crash the game on startup due to its built-in memory limit (even with `output_res=1440` or `1080`). To go higher (e.g. `70`–`100`), enable **`pro_highres=1`** (PS5 Pro, 4K output — see preset 4) or **`base_highres=1`** *(experimental, base PS5)* and load the payload **before** starting the game.
 

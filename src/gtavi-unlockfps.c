@@ -3,8 +3,8 @@
  * jailbroken PS5 / PS5 Pro.
  *
  * What this payload does:
- *   - loads settings from /data/gtavi-unlockfps/fps.txt (defaults: fps=60,
- *     res_pct=50 [1920x1080 internal on 4K], refresh_hz=auto, close_fix=1),
+ *   - optional 1080p game and UI, a 120 FPS cap, and Frame Generation off.
+ *     Console resolution, 120 Hz Output, and VRR stay on the system settings,
  *   - watches eboot.bin processes strictly for supported GTAVI Title IDs
  *     without touching memory of any other app or system process,
  *   - resolves eboot.bin's ASLR base address and verifies 64 bytes of context
@@ -50,7 +50,7 @@
 #include <ps5/kernel.h>
 #endif
 
-#define TOOL_VERSION "2.0.0"
+#define TOOL_VERSION "2.1.7"
 
 /* Process name shown by payload managers (PLDMGR lists names ending in .elf;
  * kernel keeps at most 19 chars). */
@@ -805,6 +805,8 @@ static uint64_t g_active_base = 0;
 #ifndef HOST_TEST
 static void sync_from_vt_config(const struct vt_config *c) {
     g_cfg = *c;
+    if (g_cfg.force_1080p120)
+        vt_config_force_1080p120(&g_cfg);
     if (g_cfg.fg == 1u && g_cfg.refresh_hz == REFRESH_HZ_60 && g_cfg.fps > 30u) {
         logmsg("INFO", "fg=1 on 60 Hz display: clamping base fps %u -> 30 for 30->60 FrameGen",
                g_cfg.fps);

@@ -102,6 +102,18 @@ int main(void) {
         const char *tmp_cfg = "/tmp/vt_test_config.txt";
         vt_config_defaults(&cfg);
         assert(cfg.fps == 60u && cfg.fg == 0u && cfg.web_port == 6160u);
+        cfg.fps = 30u; cfg.res_pct = 50u; cfg.refresh_hz = 60u; cfg.output_res = 0u; cfg.fg = 1u;
+        cfg.motion_blur = 0u;
+        cfg.force_1080p120 = 0u;
+        vt_config_force_1080p120(&cfg);
+        assert(cfg.fps == 120u && cfg.res_pct == 50u && cfg.refresh_hz == 0u);
+        assert(cfg.output_res == 0u && cfg.fg == 0u && cfg.motion_blur == 0u);
+        cfg.fps = 40u; cfg.force_1080p120 = 1u;
+        if (cfg.force_1080p120) vt_config_force_1080p120(&cfg);
+        assert(cfg.fps == 120u && cfg.force_1080p120 == 1u);
+        g_cfg.res_pct = 100u; g_cfg.pro_highres = 0u; g_cfg.output_res = 1080u;
+        compute_resolution();
+        assert(g_res_w == 1920u && g_res_h == 1080u);
         assert(vt_config_set_kv(&cfg, "fps", "30") == 0 && cfg.fps == 30u);
         assert(vt_config_set_kv(&cfg, "fps", "999") == 0 && cfg.fps == 120u);
         assert(vt_config_set_kv(&cfg, "refresh_hz", "auto") == 0 && cfg.refresh_hz == 0u);
@@ -114,6 +126,7 @@ int main(void) {
         assert(vt_config_set_kv(&cfg, "fg", "1") == 0 && cfg.fg == 1u);
         assert(vt_config_set_kv(&cfg, "daemon", "1") == 0);
         assert(vt_config_set_kv(&cfg, "fg_mode", "1") == 0);
+        assert(vt_config_set_kv(&cfg, "force_1080p120", "1") == 0 && cfg.force_1080p120 == 1u);
         assert(vt_config_set_kv(&cfg, "unknown_key", "1") == -1);
         assert(vt_config_save(&cfg, tmp_cfg) == 0);
         vt_config_defaults(&cfg2);
@@ -124,6 +137,7 @@ int main(void) {
         int jlen = vt_config_to_json(&cfg, json, sizeof(json));
         assert(jlen > 20 && jlen < (int)sizeof(json));
         assert(strstr(json, "\"drs\":40") != NULL);
+        assert(strstr(json, "\"force_1080p120\":1") != NULL);
 
         struct vt_sliders sl;
         struct vt_shm shm;

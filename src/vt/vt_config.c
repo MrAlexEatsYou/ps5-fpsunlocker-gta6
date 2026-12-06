@@ -30,6 +30,20 @@ void vt_config_defaults(struct vt_config *cfg) {
     cfg->preset          = 0u;
     cfg->auto_fps        = 0u;
     cfg->drs             = 0u;
+    cfg->force_1080p120  = 0u;
+}
+
+void vt_config_force_1080p120(struct vt_config *cfg) {
+    if (!cfg)
+        return;
+    /* Leave the swapchain at the console resolution. Forcing 1920x1080
+     * while the backbuffer stays 4K draws only the top-left of the frame. */
+    cfg->fps        = 120u;
+    cfg->res_pct    = 50u;
+    cfg->refresh_hz = 0u;
+    cfg->output_res = 0u;
+    cfg->fg         = 0u;
+    vt_config_clamp(cfg);
 }
 
 void vt_config_clamp(struct vt_config *cfg) {
@@ -74,6 +88,8 @@ void vt_config_clamp(struct vt_config *cfg) {
         cfg->auto_fps = 0u;
     if (cfg->drs != 0u && cfg->drs != 30u && cfg->drs != 40u && cfg->drs != 60u)
         cfg->drs = 0u;
+
+    cfg->force_1080p120 = cfg->force_1080p120 ? 1u : 0u;
 }
 
 static char *trim_ws(char *s) {
@@ -113,6 +129,7 @@ int vt_config_set_kv(struct vt_config *cfg, const char *key, const char *val) {
     else if (strcmp(key, "preset") == 0)          cfg->preset = (uint32_t)v;
     else if (strcmp(key, "auto_fps") == 0)        cfg->auto_fps = (uint32_t)v;
     else if (strcmp(key, "drs") == 0)             cfg->drs = (uint32_t)v;
+    else if (strcmp(key, "force_1080p120") == 0)  cfg->force_1080p120 = (uint32_t)v;
     else return -1;
 
     vt_config_clamp(cfg);
@@ -168,13 +185,14 @@ int vt_config_save(const struct vt_config *cfg, const char *path) {
         "web_port=%u\n"
         "preset=%u\n"
         "auto_fps=%u\n"
-        "drs=%u\n",
+        "drs=%u\n"
+        "force_1080p120=%u\n",
         cfg->fps, cfg->res_pct, hz_s, cfg->output_res,
         cfg->motion_blur, cfg->pro_highres, cfg->pro_rt_half, cfg->pro_taa2u,
         cfg->low_shadows, cfg->low_reflections, cfg->low_volumetric,
         cfg->lod_scale, cfg->low_bvh, cfg->base_highres,
         cfg->close_fix, cfg->weather_fix, cfg->fg,
-        cfg->web_port, cfg->preset, cfg->auto_fps, cfg->drs);
+        cfg->web_port, cfg->preset, cfg->auto_fps, cfg->drs, cfg->force_1080p120);
 
     fclose(f);
     return 0;
@@ -187,11 +205,12 @@ int vt_config_to_json(const struct vt_config *cfg, char *buf, size_t cap) {
         "\"low_shadows\":%u,\"low_reflections\":%u,\"low_volumetric\":%u,"
         "\"lod_scale\":%u,\"low_bvh\":%u,\"motion_blur\":%u,\"close_fix\":%u,"
         "\"weather_fix\":%u,\"fg\":%u,"
-        "\"web_port\":%u,\"preset\":%u,\"auto_fps\":%u,\"drs\":%u}",
+        "\"web_port\":%u,\"preset\":%u,\"auto_fps\":%u,\"drs\":%u,"
+        "\"force_1080p120\":%u}",
         cfg->fps, cfg->res_pct, cfg->refresh_hz, cfg->output_res,
         cfg->pro_highres, cfg->base_highres, cfg->pro_rt_half, cfg->pro_taa2u,
         cfg->low_shadows, cfg->low_reflections, cfg->low_volumetric,
         cfg->lod_scale, cfg->low_bvh, cfg->motion_blur, cfg->close_fix,
         cfg->weather_fix, cfg->fg,
-        cfg->web_port, cfg->preset, cfg->auto_fps, cfg->drs);
+        cfg->web_port, cfg->preset, cfg->auto_fps, cfg->drs, cfg->force_1080p120);
 }
