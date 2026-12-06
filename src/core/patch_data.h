@@ -226,8 +226,8 @@ static const uint32_t POOL_RVAS[10] = {
  *   - 111-byte wrapper cave in .text tail padding (0x8f69500)
  *   - 4-byte status in .bss (0xdc86600): 0 = pending, 1 = 120 Hz active, 2 = 60 Hz fallback */
 #define FORCE120_CAVE_RVA   0x8f6a900u /* preferred .text tail cave (clear of CheatRunner + VT caves) */
-#define FORCE120_CAVE_START 0x8f6a900u /* fallback scan range inside .text tail     */
-#define FORCE120_CAVE_END   0x8f6ab00u
+#define FORCE120_CAVE_START 0x8f6a900u /* only slot that fits before FLIP_UNLOCK    */
+#define FORCE120_CAVE_END   0x8f6a970u /* exclusive: must not overlap flip stub    */
 #define FORCE120_SYM_RVA    0xa3eda00u
 #define FORCE120_STATUS_RVA 0xdc86600u
 #define FORCE120_GOT_RVA    0xa3eaa00u /* known sceVideoOutOpen GOT slot (01.002.001) */
@@ -240,13 +240,13 @@ static const uint32_t POOL_RVAS[10] = {
 #define FORCE120_WAIT_USEC  50000u
 
 /* SetFlipRate unlock for VRR. 16 bytes in the .text tail, after the 111-byte
- * 120 Hz cave (ends at 0x8f6a96f) and clear of the camera caves below 0x8f6a900.
+ * 120 Hz cave (ends at 0x8f6a96f). Must stay below FG_RUNTIME top-down placement.
  *   xor esi, esi                  ; rate argument = 0 (present every vblank)
  *   jmp qword ptr [rip + 0]
  *   .quad sceVideoOutSetFlipRate
  * Rate 0 lets the 120 FPS cap be a ceiling: the display refresh follows the
  * frame, up to 120 Hz, instead of a fixed 120/N divider. */
-#define FLIP_UNLOCK_RVA     0x8f6aa00u
+#define FLIP_UNLOCK_RVA     0x8f6a970u
 #define FLIP_UNLOCK_LEN     16u
 
 struct force120_syms {

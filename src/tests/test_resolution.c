@@ -123,7 +123,8 @@ int main(void) {
             assert(stub[4] == 0 && stub[5] == 0 && stub[6] == 0 && stub[7] == 0);
             memcpy(&got, stub + 8, 8);
             assert(got == fn);
-            assert(FLIP_UNLOCK_RVA >= FORCE120_CAVE_RVA + sizeof(FORCE120_CAVE));
+            assert(FLIP_UNLOCK_RVA == FORCE120_CAVE_RVA + sizeof(FORCE120_CAVE) + 1u);
+            assert(FORCE120_CAVE_END == FLIP_UNLOCK_RVA);
         }
         assert(vt_config_set_kv(&cfg, "fps", "30") == 0 && cfg.fps == 30u);
         assert(vt_config_set_kv(&cfg, "fps", "999") == 0 && cfg.fps == 120u);

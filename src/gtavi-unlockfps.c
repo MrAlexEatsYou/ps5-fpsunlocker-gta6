@@ -50,7 +50,7 @@
 #include <ps5/kernel.h>
 #endif
 
-#define TOOL_VERSION "2.1.1"
+#define TOOL_VERSION "2.1.2"
 
 /* Process name shown by payload managers (PLDMGR lists names ending in .elf;
  * kernel keeps at most 19 chars). */
@@ -873,7 +873,7 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
     int already1 = 0, already2 = 0, already_ts = 0, already_ts2 = 0;
     int taa2u_applied = 0, taa2u_alr = 0;
     int hz_alr = 0, force120_hooked = 0, force120_alr = 0, hz_active = 0;
-    int flip_alr = 0;
+    int flip_alr = 0, flip_unlock_hooked = 0;
     int out_alr = 0, rt_half_alr = 0;
     int close_alr = 0, weather_alr = 0, pro_taa2u_alr = 0, low_shad_alr = 0, low_shad2_alr = 0, rt_shad_alr = 0;
     int low_refl_alr = 0, low_vol_alr = 0, lod_alr = 0, low_bvh_alr = 0, mb_alr = 0;
@@ -1003,11 +1003,10 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
         } else {
             force120_hooked = install_force120hz(pid, base, frozen, &force120_alr);
         }
-        /* Rate 0 presents every vblank. The 120 FPS cap is the ceiling, and
-         * VRR can follow the frame down from 120 Hz. Installed before the
-         * process is resumed, so the game's first SetFlipRate is already hooked. */
-        if (g_cfg.force_1080p120)
-            install_flip_rate_unlock(pid, base, &flip_alr);
+        /* VRR flip unlock only after 120 Hz is known; stub must not overlap the
+         * 120 Hz cave (see FLIP_UNLOCK_RVA). Skip when this session is 60 Hz. */
+        if (g_cfg.force_1080p120 && prev_st != 2u)
+            flip_unlock_hooked = install_flip_rate_unlock(pid, base, &flip_alr);
     }
 
     if (g_cfg.fg)
@@ -1039,10 +1038,15 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
             logmsg("OK", "force120hz: HDMI 120 Hz active; applying 120 Hz flip-rate dividers");
             if (apply_site_group(pid, base, b->hz, 6, "refresh_hz_120", &hz_alr))
                 trigger_fliprate_recalc(pid, base);
-        } else if (st == 2u) {
-            logmsg("INFO", "force120hz: display does not support 120 Hz; staying at 60 Hz");
+            if (g_cfg.force_1080p120 && !flip_unlock_hooked)
+                flip_unlock_hooked = install_flip_rate_unlock(pid, base, &flip_alr);
         } else {
-            logmsg("WARN", "force120hz: timed out waiting for sceVideoOutOpen; staying at 60 Hz");
+            if (st == 2u)
+                logmsg("INFO", "force120hz: display does not support 120 Hz; staying at 60 Hz");
+            else
+                logmsg("WARN", "force120hz: timed out waiting for sceVideoOutOpen; staying at 60 Hz");
+            if (flip_unlock_hooked)
+                remove_flip_rate_unlock(pid, base);
         }
     }
 
