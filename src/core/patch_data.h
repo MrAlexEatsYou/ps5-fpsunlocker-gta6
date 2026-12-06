@@ -240,14 +240,15 @@ static const uint32_t POOL_RVAS[10] = {
 #define FORCE120_WAIT_USEC  50000u
 
 /* SetFlipRate unlock for VRR. 16 bytes in the .text tail, after the 111-byte
- * 120 Hz cave (ends at 0x8f6a96f). Must stay below FG_RUNTIME top-down placement.
- *   xor esi, esi                  ; rate argument = 0 (present every vblank)
- *   jmp qword ptr [rip + 0]
- *   .quad sceVideoOutSetFlipRate
- * Rate 0 lets the 120 FPS cap be a ceiling: the display refresh follows the
- * frame, up to 120 Hz, instead of a fixed 120/N divider. */
+ * 120 Hz cave (ends at 0x8f6a96f). PS5 .text is execute-only: the function
+ * pointer lives in RELRO (FLIP_FN_RVA), never inside this stub.
+ *   xor esi, esi
+ *   lea r11, [rip + disp]         ; &sceVideoOutSetFlipRate in RELRO
+ *   jmp qword ptr [r11]
+ * Rate 0 lets the 120 FPS cap be a ceiling when HDMI is actually 120 Hz. */
 #define FLIP_UNLOCK_RVA     0x8f6a970u
 #define FLIP_UNLOCK_LEN     16u
+#define FLIP_FN_RVA         0xa3eda18u /* 8 bytes between force120 syms and DRS */
 
 struct force120_syms {
     uint64_t fn_open;         /* +0x00: sceVideoOutOpen             */
@@ -556,13 +557,19 @@ static const uint8_t __attribute__((unused)) MOTION_BLUR2_CTX[64] = {
 };
 
 
-static inline void build_flip_unlock(uint8_t out[FLIP_UNLOCK_LEN], uint64_t fn_set_flip_rate) {
-    memset(out, 0, FLIP_UNLOCK_LEN);
+static inline void build_flip_unlock(uint8_t out[FLIP_UNLOCK_LEN], uint32_t cave_rva) {
+    /* lea ends at cave+9; disp targets FLIP_FN_RVA. No data embedded in .text. */
+    int32_t disp = (int32_t)FLIP_FN_RVA - (int32_t)(cave_rva + 9u);
+    memset(out, 0x90, FLIP_UNLOCK_LEN);
     out[0] = 0x31; /* xor esi, esi */
     out[1] = 0xf6;
-    out[2] = 0xff; /* jmp qword ptr [rip + 0] */
-    out[3] = 0x25;
-    memcpy(out + 8, &fn_set_flip_rate, 8);
+    out[2] = 0x4c; /* lea r11, [rip + disp32] */
+    out[3] = 0x8d;
+    out[4] = 0x1d;
+    put32le(out + 5, (uint32_t)disp);
+    out[9]  = 0x41; /* jmp qword ptr [r11] */
+    out[10] = 0xff;
+    out[11] = 0x23;
 }
 
 static inline void build_force120_cave(uint8_t out[sizeof(FORCE120_CAVE)], uint32_t cave_rva) {

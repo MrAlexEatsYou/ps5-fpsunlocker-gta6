@@ -239,21 +239,24 @@ static int resolve_set_flip_rate(uint32_t pid, uint64_t *fn_out) {
     return 0;
 }
 
-int install_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
+int stage_flip_rate_unlock(uint32_t pid, uint64_t base) {
     uint8_t stub[FLIP_UNLOCK_LEN];
     uint8_t cur[FLIP_UNLOCK_LEN];
-    uint64_t fn = 0, slot = 0, readback = 0, cave_va;
+    uint64_t fn = 0, stored = 0, cave_va;
 
-    if (already)
-        *already = 0;
     cave_va = base + FLIP_UNLOCK_RVA;
-
     if (!resolve_set_flip_rate(pid, &fn)) {
         logmsg("WARN", "vrr: sceVideoOutSetFlipRate not ready");
         return 0;
     }
+    if (proc_write(pid, base + FLIP_FN_RVA, (const uint8_t *)&fn, 8) ||
+        proc_read(pid, base + FLIP_FN_RVA, (uint8_t *)&stored, 8) ||
+        stored != fn) {
+        logmsg("WARN", "vrr: could not store SetFlipRate pointer");
+        return 0;
+    }
 
-    build_flip_unlock(stub, fn);
+    build_flip_unlock(stub, FLIP_UNLOCK_RVA);
     if (proc_read(pid, cave_va, cur, FLIP_UNLOCK_LEN)) {
         logmsg("WARN", "vrr: could not read flip-unlock cave");
         return 0;
@@ -270,6 +273,27 @@ int install_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
             logmsg("WARN", "vrr: flip-unlock cave write failed");
             return 0;
         }
+    }
+    return 1;
+}
+
+int arm_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
+    uint8_t stub[FLIP_UNLOCK_LEN];
+    uint8_t cur[FLIP_UNLOCK_LEN];
+    uint64_t fn = 0, slot = 0, readback = 0, cave_va;
+
+    if (already)
+        *already = 0;
+    cave_va = base + FLIP_UNLOCK_RVA;
+    build_flip_unlock(stub, FLIP_UNLOCK_RVA);
+    if (proc_read(pid, cave_va, cur, FLIP_UNLOCK_LEN) ||
+        memcmp(cur, stub, FLIP_UNLOCK_LEN) != 0) {
+        logmsg("WARN", "vrr: flip-unlock stub is not staged");
+        return 0;
+    }
+    if (proc_read(pid, base + FLIP_FN_RVA, (uint8_t *)&fn, 8) || !fn) {
+        logmsg("WARN", "vrr: SetFlipRate pointer missing");
+        return 0;
     }
 
     if (proc_read(pid, base + VO_SET_FLIP_RATE_GOT_RVA, (uint8_t *)&slot, 8)) {
@@ -295,6 +319,12 @@ int install_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
     }
     logmsg("OK", "vrr: SetFlipRate forced to 0 (unlocked, up to the refresh)");
     return 1;
+}
+
+int install_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
+    if (!stage_flip_rate_unlock(pid, base))
+        return 0;
+    return arm_flip_rate_unlock(pid, base, already);
 }
 
 int remove_flip_rate_unlock(uint32_t pid, uint64_t base) {
@@ -340,6 +370,12 @@ int region_clean_or_matches(const uint8_t *cur, const uint8_t *want, size_t len)
 }
 int install_force120hz(uint32_t pid, uint64_t base, int *frozen, int *already) {
     (void)pid; (void)base; (void)frozen; (void)already; (void)FORCE120_CAVE; return 0;
+}
+int stage_flip_rate_unlock(uint32_t pid, uint64_t base) {
+    (void)pid; (void)base; return 0;
+}
+int arm_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
+    (void)pid; (void)base; (void)already; return 0;
 }
 int install_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
     (void)pid; (void)base; (void)already; return 0;

@@ -116,15 +116,16 @@ int main(void) {
         assert(g_res_w == 1920u && g_res_h == 1080u);
         {
             uint8_t stub[FLIP_UNLOCK_LEN];
-            uint64_t fn = 0x1122334455667788ull, got = 0;
-            build_flip_unlock(stub, fn);
+            int32_t disp = 0;
+            build_flip_unlock(stub, FLIP_UNLOCK_RVA);
             assert(stub[0] == 0x31 && stub[1] == 0xf6);
-            assert(stub[2] == 0xff && stub[3] == 0x25);
-            assert(stub[4] == 0 && stub[5] == 0 && stub[6] == 0 && stub[7] == 0);
-            memcpy(&got, stub + 8, 8);
-            assert(got == fn);
+            assert(stub[2] == 0x4c && stub[3] == 0x8d && stub[4] == 0x1d);
+            memcpy(&disp, stub + 5, 4);
+            assert((uint32_t)(FLIP_UNLOCK_RVA + 9u + (uint32_t)disp) == FLIP_FN_RVA);
+            assert(stub[9] == 0x41 && stub[10] == 0xff && stub[11] == 0x23);
             assert(FLIP_UNLOCK_RVA == FORCE120_CAVE_RVA + sizeof(FORCE120_CAVE) + 1u);
             assert(FORCE120_CAVE_END == FLIP_UNLOCK_RVA);
+            assert(FLIP_FN_RVA == FORCE120_SYM_RVA + 24u);
         }
         assert(vt_config_set_kv(&cfg, "fps", "30") == 0 && cfg.fps == 30u);
         assert(vt_config_set_kv(&cfg, "fps", "999") == 0 && cfg.fps == 120u);

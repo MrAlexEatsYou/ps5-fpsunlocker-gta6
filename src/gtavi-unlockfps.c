@@ -50,7 +50,7 @@
 #include <ps5/kernel.h>
 #endif
 
-#define TOOL_VERSION "2.1.2"
+#define TOOL_VERSION "2.1.3"
 
 /* Process name shown by payload managers (PLDMGR lists names ending in .elf;
  * kernel keeps at most 19 chars). */
@@ -263,8 +263,17 @@ static void trigger_fliprate_recalc(uint32_t pid, uint64_t base) {
 int install_force120hz(uint32_t pid, uint64_t base, int *frozen, int *already) {
     (void)pid; (void)base; (void)frozen; (void)already; (void)FORCE120_CAVE; return 0;
 }
+int stage_flip_rate_unlock(uint32_t pid, uint64_t base) {
+    (void)pid; (void)base; return 0;
+}
+int arm_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
+    (void)pid; (void)base; (void)already; return 0;
+}
 int install_flip_rate_unlock(uint32_t pid, uint64_t base, int *already) {
     (void)pid; (void)base; (void)already; return 0;
+}
+int remove_flip_rate_unlock(uint32_t pid, uint64_t base) {
+    (void)pid; (void)base; return 0;
 }
 uint32_t wait_force120hz_result(uint32_t pid, uint64_t base) {
     (void)pid; (void)base; return 0;
@@ -873,7 +882,7 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
     int already1 = 0, already2 = 0, already_ts = 0, already_ts2 = 0;
     int taa2u_applied = 0, taa2u_alr = 0;
     int hz_alr = 0, force120_hooked = 0, force120_alr = 0, hz_active = 0;
-    int flip_alr = 0, flip_unlock_hooked = 0;
+    int flip_alr = 0, flip_unlock_hooked = 0, flip_staged = 0;
     int out_alr = 0, rt_half_alr = 0;
     int close_alr = 0, weather_alr = 0, pro_taa2u_alr = 0, low_shad_alr = 0, low_shad2_alr = 0, rt_shad_alr = 0;
     int low_refl_alr = 0, low_vol_alr = 0, lod_alr = 0, low_bvh_alr = 0, mb_alr = 0;
@@ -1003,10 +1012,14 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
         } else {
             force120_hooked = install_force120hz(pid, base, frozen, &force120_alr);
         }
-        /* VRR flip unlock only after 120 Hz is known; stub must not overlap the
-         * 120 Hz cave (see FLIP_UNLOCK_RVA). Skip when this session is 60 Hz. */
-        if (g_cfg.force_1080p120 && prev_st != 2u)
+        /* Stage the XOM-safe stub while the process is still frozen. Do not
+         * redirect SetFlipRate until HDMI 120 Hz is confirmed — on a 60 Hz
+         * session the hook runs and faults execute-only .text. */
+        if (g_cfg.force_1080p120 && prev_st == 1u)
             flip_unlock_hooked = install_flip_rate_unlock(pid, base, &flip_alr);
+        else if (g_cfg.force_1080p120 && prev_st != 2u &&
+                 !(already_open && cur_us != 0))
+            flip_staged = stage_flip_rate_unlock(pid, base);
     }
 
     if (g_cfg.fg)
@@ -1038,8 +1051,12 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
             logmsg("OK", "force120hz: HDMI 120 Hz active; applying 120 Hz flip-rate dividers");
             if (apply_site_group(pid, base, b->hz, 6, "refresh_hz_120", &hz_alr))
                 trigger_fliprate_recalc(pid, base);
-            if (g_cfg.force_1080p120 && !flip_unlock_hooked)
-                flip_unlock_hooked = install_flip_rate_unlock(pid, base, &flip_alr);
+            if (g_cfg.force_1080p120 && !flip_unlock_hooked) {
+                if (!flip_staged)
+                    flip_staged = stage_flip_rate_unlock(pid, base);
+                if (flip_staged)
+                    flip_unlock_hooked = arm_flip_rate_unlock(pid, base, &flip_alr);
+            }
         } else {
             if (st == 2u)
                 logmsg("INFO", "force120hz: display does not support 120 Hz; staying at 60 Hz");
