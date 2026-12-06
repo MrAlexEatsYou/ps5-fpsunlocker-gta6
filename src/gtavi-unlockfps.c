@@ -3,8 +3,8 @@
  * jailbroken PS5 / PS5 Pro.
  *
  * What this payload does:
- *   - forces 1080p for the game and its UI, a 120 FPS cap, system HDMI
- *     1080p at up to 120 Hz with VRR, and Frame Generation off,
+ *   - optional 1080p game and UI, a 120 FPS cap, and Frame Generation off.
+ *     Console resolution, 120 Hz Output, and VRR stay on the system settings,
  *   - watches eboot.bin processes strictly for supported GTAVI Title IDs
  *     without touching memory of any other app or system process,
  *   - resolves eboot.bin's ASLR base address and verifies 64 bytes of context
@@ -50,7 +50,7 @@
 #include <ps5/kernel.h>
 #endif
 
-#define TOOL_VERSION "2.1.4"
+#define TOOL_VERSION "2.1.5"
 
 /* Process name shown by payload managers (PLDMGR lists names ending in .elf;
  * kernel keeps at most 19 chars). */
@@ -823,10 +823,6 @@ static void sync_from_vt_config(const struct vt_config *c) {
 
 static void on_vt_cfg_change(const struct vt_config *c, int live_only) {
     sync_from_vt_config(c);
-#ifndef HOST_TEST
-    if (g_cfg.force_1080p120)
-        ps5_force_system_1080p120_vrr();
-#endif
     if (live_only && g_active_pid && g_active_base) {
         update_live_globals(g_active_pid, g_active_base);
         trigger_fliprate_recalc(g_active_pid, g_active_base);
@@ -882,7 +878,6 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
     int already1 = 0, already2 = 0, already_ts = 0, already_ts2 = 0;
     int taa2u_applied = 0, taa2u_alr = 0;
     int hz_alr = 0, force120_hooked = 0, force120_alr = 0, hz_active = 0;
-    int flip_alr = 0, flip_unlock_hooked = 0, flip_staged = 0;
     int out_alr = 0, rt_half_alr = 0;
     int close_alr = 0, weather_alr = 0, pro_taa2u_alr = 0, low_shad_alr = 0, low_shad2_alr = 0, rt_shad_alr = 0;
     int low_refl_alr = 0, low_vol_alr = 0, lod_alr = 0, low_bvh_alr = 0, mb_alr = 0;
@@ -1012,14 +1007,6 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
         } else {
             force120_hooked = install_force120hz(pid, base, frozen, &force120_alr);
         }
-        /* Stage the XOM-safe stub while the process is still frozen. Do not
-         * redirect SetFlipRate until HDMI 120 Hz is confirmed — on a 60 Hz
-         * session the hook runs and faults execute-only .text. */
-        if (g_cfg.force_1080p120 && prev_st == 1u)
-            flip_unlock_hooked = install_flip_rate_unlock(pid, base, &flip_alr);
-        else if (g_cfg.force_1080p120 && prev_st != 2u &&
-                 !(already_open && cur_us != 0))
-            flip_staged = stage_flip_rate_unlock(pid, base);
     }
 
     if (g_cfg.fg)
@@ -1051,19 +1038,10 @@ static int patch_gtavi_session(uint32_t pid, const char *titleid, int already_op
             logmsg("OK", "force120hz: HDMI 120 Hz active; applying 120 Hz flip-rate dividers");
             if (apply_site_group(pid, base, b->hz, 6, "refresh_hz_120", &hz_alr))
                 trigger_fliprate_recalc(pid, base);
-            if (g_cfg.force_1080p120 && !flip_unlock_hooked) {
-                if (!flip_staged)
-                    flip_staged = stage_flip_rate_unlock(pid, base);
-                if (flip_staged)
-                    flip_unlock_hooked = arm_flip_rate_unlock(pid, base, &flip_alr);
-            }
+        } else if (st == 2u) {
+            logmsg("INFO", "force120hz: display does not support 120 Hz; staying at 60 Hz");
         } else {
-            if (st == 2u)
-                logmsg("INFO", "force120hz: display does not support 120 Hz; staying at 60 Hz");
-            else
-                logmsg("WARN", "force120hz: timed out waiting for sceVideoOutOpen; staying at 60 Hz");
-            if (flip_unlock_hooked)
-                remove_flip_rate_unlock(pid, base);
+            logmsg("WARN", "force120hz: timed out waiting for sceVideoOutOpen; staying at 60 Hz");
         }
     }
 
@@ -1150,8 +1128,6 @@ int main(void) {
 #ifndef HOST_TEST
     logmsg("INFO", "console firmware %x.%02x", kernel_get_fw_version() >> 24,
            (kernel_get_fw_version() >> 16) & 0xff);
-    if (g_cfg.force_1080p120)
-        ps5_force_system_1080p120_vrr();
 #endif
 
     build_patches(&patches);
