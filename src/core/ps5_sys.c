@@ -37,8 +37,6 @@ typedef struct notify_request {
 #ifndef HOST_TEST
 int sceKernelSendNotificationRequest(int, notify_request_t *, size_t, int);
 int sceKernelGetAppInfo(pid_t pid, void *info);
-int sceRegMgrGetInt(int key, int *val);
-int sceRegMgrSetInt(int key, int val);
 int sceVideoOutGetCurrentOutputMode_(uint64_t bus, void *mode);
 int sceVideoOutSysConfigureOutputMode(uint64_t bus, const void *mode);
 
@@ -60,10 +58,6 @@ _Static_assert(sizeof(struct vo_output_mode) == 32, "system output mode is 32 by
 #define VO_BUS_MAIN            0x7000ull
 #define VO_RES_1080P           0x0bull
 #define VO_REFRESH_119_88      0x0dull
-#define REG_VIDEOOUT_HFR       0x0A240000
-#define REG_VIDEOOUT_VRR_MODE  0x0A290000
-#define REG_VIDEOOUT_VRR       0x0A720000
-#define REG_VIDEOOUT_VRR_FEAT  0x0A780000
 
 static sigjmp_buf g_sys_jmp;
 static volatile sig_atomic_t g_sys_guard;
@@ -74,21 +68,6 @@ static void sys_segv(int sig) {
         siglongjmp(g_sys_jmp, 1);
 }
 
-static void reg_force_on(int key, const char *name) {
-    int cur = 0, rc;
-    rc = sceRegMgrGetInt(key, &cur);
-    if (rc != 0) {
-        logmsg("WARN", "system: could not read %s (0x%x): 0x%x", name, key, rc);
-        return;
-    }
-    if (cur == 1) {
-        logmsg("INFO", "system: %s already enabled", name);
-        return;
-    }
-    rc = sceRegMgrSetInt(key, 1);
-    logmsg(rc == 0 ? "OK" : "WARN", "system: %s %d -> 1%s",
-           name, cur, rc == 0 ? "" : " (write failed)");
-}
 #endif
 
 static FILE *g_log;
@@ -160,12 +139,8 @@ void ps5_force_system_1080p120_vrr(void) {
     int rc, faulted = 0;
     typedef int (*sys_mode1_t)(const void *);
 
-    reg_force_on(REG_VIDEOOUT_HFR, "120 Hz output");
-    reg_force_on(REG_VIDEOOUT_VRR, "VRR");
-    reg_force_on(REG_VIDEOOUT_VRR_FEAT, "VRR feature");
-    /* 0 is the off / supported-games-only value these integer settings use.
-     * 1 matches Automatic, including titles that do not declare VRR themselves. */
-    reg_force_on(REG_VIDEOOUT_VRR_MODE, "VRR for unsupported games");
+    /* Screen and Video toggles are left alone. Writing 1 into
+     * VIDEOOUT_hfr / VIDEOOUT_vrr turned 120 Hz Output and VRR off. */
 
     memset(&cur, 0, sizeof(cur));
     rc = sceVideoOutGetCurrentOutputMode_(VO_BUS_MAIN, &cur);
@@ -182,7 +157,9 @@ void ps5_force_system_1080p120_vrr(void) {
         return;
     }
 
-    memset(&want, 0xff, sizeof(want));
+    /* Keep color, range, and depth from the current mode. A struct filled
+     * with 0xFF is not a valid mode and makes AvControl disable HFR and VRR. */
+    want = cur;
     want.size = 0x20u;
     want.refresh = VO_REFRESH_119_88;
     want.resolution = VO_RES_1080P;

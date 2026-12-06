@@ -6,7 +6,7 @@ Optional **1080p / 120 FPS / VRR mode** (`force_1080p120=1` in `config.txt`, or 
 
 * **Game and UI** present at **1920×1080** (`output_res=1080`, `res_pct=100`).
 * **Frame cap is 120** (`fps=120`). Frame Generation stays **off** (`fg=0`).
-* **System HDMI** is requested at **1080p, up to 120 Hz, with VRR**. If the display rejects 1080p120, the game falls back to 60 Hz instead of dropping the signal.
+* **System HDMI** is requested at **1080p, 119.88 Hz**, using the current color mode. ViceTuner does **not** change Settings → Screen and Video. **120 Hz Output** and **VRR** have to stay on there (Automatic). If the display rejects 1080p120, the previous HDMI mode is restored and the game stays at 60 Hz.
 
 Turn the toggle **off** to use stock ViceTuner behavior (presets, FrameGen, 4K output, and so on). Load the payload **before** GTA VI when using the 1080p mode so HDMI is configured before the game opens video out. After you change the toggle, **Save Settings** and restart the payload and/or the game as needed.
 
